@@ -36,11 +36,6 @@
 set -e  # Exit on first error
 set -o pipefail  # Make `cmd | tee ...` fail if cmd fails, not just tee
 
-# Force the soconda env's python3 (with sotodlib/yaml/etc.) first on PATH.
-# Needed because --export=ALL forwards whatever PATH the submitting shell had,
-# which can be polluted by an unrelated project virtualenv shadowing python3.
-export PATH="/scratch/gpfs/SIMONSOBS/env/v0.6.18/soconda_v0.6.18/bin:${PATH}"
-
 # Set OpenMP threads to match cpus-per-task to prevent oversubscription
 export OMP_NUM_THREADS=1
 

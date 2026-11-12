@@ -13,11 +13,6 @@
 # Run iso-v4 processing for SATPv1 using sotodlib get_exec_env (MPI/process-pool)
 # Full observatory preprocessing for all SATp1 observations with batched database commits
 
-# Force the soconda env's python3 (with sotodlib/yaml/etc.) first on PATH.
-# Needed because --export=ALL forwards whatever PATH the submitting shell had,
-# which can be polluted by an unrelated project virtualenv shadowing python3.
-export PATH="/scratch/gpfs/SIMONSOBS/env/v0.6.18/soconda_v0.6.18/bin:${PATH}"
-
 # Use the working copy of sotodlib at ~/repos/sotodlib -- the same one the real
 # preprocessing runs from -- rather than the copy installed in the soconda env.
 # The env copy is older: its preprocess AzSS.select() references a nonexistent
