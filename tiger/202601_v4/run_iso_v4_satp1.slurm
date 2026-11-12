@@ -30,7 +30,7 @@ export OMP_NUM_THREADS=1
 
 # Configuration
 BASE_DIR="${HOME}/repos/iso-sat/v4_paper"
-SCRIPT_PATH="/home/ms3067/so_data_exploration/tiger/202601_v4/track_cuts_and_stats_parallel.py"
+SCRIPT_PATH="/home/ms3067/so_data_exploration/track_cuts_and_stats_parallel.py"
 SAT_TAG="satp1"
 
 # Config and observation list paths

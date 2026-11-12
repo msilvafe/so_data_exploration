@@ -132,7 +132,7 @@ BASE_DIR="$(cd "$(dirname "${INIT_CONFIG}")/../.." && pwd)"
 # So we also check common locations
 if [[ -f "$(dirname "${BASH_SOURCE[0]}")/track_cuts_and_stats_parallel.py" ]]; then
     SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-elif [[ -f "/home/ms3067/so_data_exploration/tiger/202601_v4/track_cuts_and_stats_parallel.py" ]]; then
+elif [[ -f "/home/ms3067/so_data_exploration/track_cuts_and_stats_parallel.py" ]]; then
     SCRIPT_DIR="/home/ms3067/so_data_exploration/tiger/202601_v4"
 else
     echo "ERROR: Could not find script directory. Tried:"
