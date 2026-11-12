@@ -38,17 +38,21 @@ SAT_TAG="satp3"
 # older partial run) and at the 261102 context, which is the only one with
 # metadata past 2026-01-08.
 INIT_CONFIG="${BASE_DIR}/preprocessing/satp3/preprocessing_config_20260802_init.yaml"
-PROC_CONFIG="${BASE_DIR}/preprocessing/satp3/preprocessing_config_20260802_proc.yaml"
+PROC_CONFIG="${BASE_DIR}/preprocessing/satp3/preprocessing_config_20260802_proc_t2pcut.yaml"
 # Union of listv4.txt, listv4_update_20261102.txt and everything in the init
 # archive, so the stats cover the archive as updated on 2026-11-02.
 OBS_LIST="${BASE_DIR}/preprocessing/satp3/listv4_paper.txt"
 
 # Derive version number from proc config name, e.g. preprocessing_config_20260417_proc.yaml -> satp3_20260417
+# Strip the prefix and .yaml, then drop the "_proc"/"_update" tokens wherever
+# they sit, so a plain and a variant config both give a sensible tag:
+#   preprocessing_config_260702_proc_update.yaml   -> satp3_260702
+#   preprocessing_config_20260802_proc_t2pcut.yaml -> satp3_20260802_t2pcut
 PROC_BASENAME="$(basename "${PROC_CONFIG}")"
 DATE_TAG="${PROC_BASENAME#preprocessing_config_}"
 DATE_TAG="${DATE_TAG%.yaml}"
-DATE_TAG="${DATE_TAG%_update}"
-DATE_TAG="${DATE_TAG%_proc}"
+DATE_TAG="${DATE_TAG/_update/}"
+DATE_TAG="${DATE_TAG/_proc/}"
 VERSION_NUMBER="${SAT_TAG}_${DATE_TAG}"
 
 OUTPUT_BASE="/scratch/gpfs/SIMONSOBS/sat-iso/v4/cuts_stats/${VERSION_NUMBER}"

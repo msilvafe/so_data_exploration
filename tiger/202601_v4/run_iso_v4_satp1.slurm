@@ -35,13 +35,20 @@ SAT_TAG="satp1"
 
 # Config and observation list paths
 INIT_CONFIG="${BASE_DIR}/preprocessing/satp1/preprocessing_config_20260802_init.yaml"
-PROC_CONFIG="${BASE_DIR}/preprocessing/satp1/preprocessing_config_20260802_proc.yaml"
+PROC_CONFIG="${BASE_DIR}/preprocessing/satp1/preprocessing_config_20260802_proc_t2pcut.yaml"
 OBS_LIST="${BASE_DIR}/preprocessing/satp1/listv4_paper.txt"
 
-# Derive version number from proc config name, e.g. preprocessing_config_20260417_proc.yaml -> satp1_20260417
+# Derive version number from the proc config name. Strip the prefix and the
+# .yaml suffix, then drop the "_proc" token wherever it sits, so that a plain
+# and a variant config both give a sensible tag:
+#   preprocessing_config_20260417_proc.yaml        -> satp1_20260417
+#   preprocessing_config_20260802_proc_t2pcut.yaml -> satp1_20260802_t2pcut
+# (Stripping a literal "_proc.yaml" suffix does NOT match a variant name and
+# would leave ".yaml" embedded in the output directory.)
 PROC_BASENAME="$(basename "${PROC_CONFIG}")"
 DATE_TAG="${PROC_BASENAME#preprocessing_config_}"
-DATE_TAG="${DATE_TAG%_proc.yaml}"
+DATE_TAG="${DATE_TAG%.yaml}"
+DATE_TAG="${DATE_TAG/_proc/}"
 VERSION_NUMBER="${SAT_TAG}_${DATE_TAG}"
 
 OUTPUT_BASE="/scratch/gpfs/SIMONSOBS/sat-iso/v4/cuts_stats/${VERSION_NUMBER}"
