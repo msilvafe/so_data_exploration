@@ -13,13 +13,6 @@
 # Run iso-v4 processing for SATp3 using sotodlib get_exec_env (MPI/process-pool)
 # Full observatory preprocessing for all SATp3 observations with batched database commits
 
-# Use the working copy of sotodlib at ~/repos/sotodlib -- the same one the real
-# preprocessing runs from -- rather than the copy installed in the soconda env.
-# The env copy is older: its preprocess AzSS.select() references a nonexistent
-# self.azss_stats_name, so every proc-stage pipeline raises AttributeError and
-# no noise statistics are collected.
-export PYTHONPATH="/home/ms3067/repos/sotodlib${PYTHONPATH:+:${PYTHONPATH}}"
-
 # Set OpenMP threads to match cpus-per-task to prevent oversubscription
 export OMP_NUM_THREADS=1
 
