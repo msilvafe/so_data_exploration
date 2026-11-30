@@ -24,6 +24,10 @@ import h5py
 # yield, mapping efficiency, and the map-depth baseline/goal benchmarks.
 NUM_DETECTORS_PER_BAND = 6020
 
+# First day of the weekly bins: 0 = Monday (the default, used for the wiki pages), 6 = Sunday
+# (sat_quality_reports.py sets this to match the Sunday-to-Sunday weeks of sotodlib's reports).
+WEEK_ANCHOR = 0
+
 # White-noise NET baseline/goal targets (uK*sqrt(s)), used for the white-noise
 # and map-depth benchmark lines.
 #
@@ -41,6 +45,23 @@ NUM_DETECTORS_PER_BAND = 6020
 #             3.4*sqrt(12096*0.7) = 312.9    4.3*sqrt(12096*0.7) = 395.7
 #             2.4*sqrt(12096*0.8) = 236.1    2.7*sqrt(12096*0.8) = 265.6
 #         reproducing 312/395/236 to 0.3% and 263 to 1%.
+#         Equivalently, and as published: Harrington et al. 2026
+#         (arXiv:2609.26938) Table 1 derives exactly 312/395 and 236/263 from
+#         the SO2019 map depths (two-SAT array NET 3.4/4.3 baseline,
+#         2.4/2.7 goal; one SAT x sqrt(2); per detector x sqrt(6020 * yield)).
+#
+# 'v3r0'  every band from the bolocalc V3r0 model, the basis of the SO science
+#         forecasts: Array NET_CMB in
+#         bolocalc-so-model/V3r0/V3_{baseline,goal}/SAC/{MF,UHF}/sensitivity.txt
+#         (el 50 deg, PWV 1 mm), converted to one SAT and then to a per-detector
+#         NET the same way as 'deck': x sqrt(N_OT) x sqrt(6020 * yield).
+#         V3r0 counts the MF bands over 2 optics tubes (542 det/wafer x 7 x 2 =
+#         7588) and the UHF bands over 1 tube (1014 x 7 x 1 = 7098); goal is
+#         12096 MF over 2 tubes and 10752 UHF over 1. Array NET_CMB:
+#             baseline MF 3.42/4.32, UHF 8.73/21.76
+#             goal     MF 2.25/2.61, UHF 5.76/14.31
+#         MF baseline agrees with SO2019 to <1%; MF goal is 6%/3% below the
+#         SO2019 goal (2.4/2.7).
 #
 # 'v3r6'  every band straight from the Detector NET_CMB column of
 #         bolocalc-so-model/V3r6/V3r6_{Baseline,Goal}/SAT/{MF,UHF}/sensitivity.txt
@@ -71,10 +92,27 @@ NET_BENCHMARK_SETS = {
         'f280': {'baseline': 1397.6, 'goal': 1218.1,
                  'source': 'V3r6 SAT UHF sensitivity.txt (UHF_2 Detector NET_CMB)'},
     },
+    'v3r0': {
+        'f090': {'baseline': 314.0, 'goal': 220.8,
+                 'source': 'V3r0 SAC MF Array NET_CMB (3.42/2.25) x sqrt(2 OT) x sqrt(6020*yield)'},
+        'f150': {'baseline': 396.6, 'goal': 256.2,
+                 'source': 'V3r0 SAC MF Array NET_CMB (4.32/2.61) x sqrt(2 OT) x sqrt(6020*yield)'},
+        'f220': {'baseline': 566.7, 'goal': 399.7,
+                 'source': 'V3r0 SAC UHF Array NET_CMB (8.73/5.76) x sqrt(1 OT) x sqrt(6020*yield)'},
+        'f280': {'baseline': 1412.6, 'goal': 993.1,
+                 'source': 'V3r0 SAC UHF Array NET_CMB (21.76/14.31) x sqrt(1 OT) x sqrt(6020*yield)'},
+    },
 }
 
 # Active set; --net-source rebinds this before any plotting happens.
 NET_BENCHMARKS = NET_BENCHMARK_SETS['deck']
+
+# Fallbacks for observations newer than the context's obsdb and the extended (PWV) obsdb, both off by
+# default so the wiki figures are unchanged. The weekly reports (sat_quality_reports.py build) set them:
+# without them, observing efficiency skipped every observation the context obsdb did not know, and counted
+# a missing PWV as dry (curves 2 and 3).
+DURATION_FALLBACK_OBSDB = {}     # {telescope: obsdb path} consulted when the context obsdb has no record
+PWV_FALLBACK = None              # callable(obs_id, start_ts, duration_s) -> PWV [mm] or None
 
 # Color styling used to distinguish platforms on combined plots. satp1/satp3
 # keep their original blue/orange; satp2 gets a third, clearly distinct hue.
@@ -129,6 +167,23 @@ def load_noise_aggregation(agg_dir, band, prefer_calibrated=True):
     if not os.path.exists(path):
         return {}, None, False
 
+    per_obs = _per_obs_from(path)
+    if calibrated:
+        # Calibrated supplements for observations added after the main file was
+        # built (the weekly updates write noise_aggregation_<band>_cmb_<date>.h5
+        # next to it instead of rewriting the multi-GB production file). The
+        # main file wins for any observation present in both.
+        import glob
+        for sup in sorted(glob.glob(os.path.join(agg_dir, f'noise_aggregation_{band}_cmb_*.h5'))):
+            for oid, rec in _per_obs_from(sup).items():
+                per_obs.setdefault(oid, rec)
+    return per_obs, path, calibrated
+
+
+def _per_obs_from(path):
+    """Per-observation summaries from one aggregation file (see load_noise_aggregation)."""
+    import h5py
+
     with h5py.File(path, 'r') as f:
         obs_ids = f['obs_ids'][:]
         starts = f['obs_starts'][:]
@@ -159,7 +214,7 @@ def load_noise_aggregation(agg_dir, band, prefer_calibrated=True):
             'array_net': float(1.0 / np.sqrt(inv_var.sum())),
             'n_dets': int(vals.size),
         }
-    return per_obs, path, calibrated
+    return per_obs
 
 
 # Every ratio/percentage plot carries its own definition, so a reader never
@@ -244,7 +299,7 @@ def find_preprocessing_config(version_dir, telescope):
     
     return None, None
 
-def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir, output_dir=None):
+def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir, output_dir=None, agg_dir=None):
     """
     Generate detector yield and observing efficiency plots.
     
@@ -271,6 +326,10 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
         )
     
     os.makedirs(output_dir, exist_ok=True)
+    # Noise aggregation sits beside the default plot folder (<version>/analysis/<tel>/../../aggregation);
+    # callers that write plots elsewhere pass agg_dir explicitly.
+    if agg_dir is None:
+        agg_dir = os.path.join(output_dir, '..', '..', 'aggregation')
     
     # Connect to database
     conn = sqlite3.connect(db_path)
@@ -403,7 +462,7 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
                 detector_yields.append(yield_frac)
                 
                 # Weekly aggregate
-                week_start = dt - timedelta(days=dt.weekday())
+                week_start = dt - timedelta(days=(dt.weekday() - WEEK_ANCHOR) % 7)
                 week_key = week_start.strftime('%Y-%m-%d')
                 weekly_yield[week_key].append(yield_frac)
                 week_dates[week_key] = week_start
@@ -529,6 +588,11 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
             except Exception as e:
                pass
          
+        fallback_obsdb = None
+        if DURATION_FALLBACK_OBSDB.get(telescope) and os.path.exists(DURATION_FALLBACK_OBSDB[telescope]):
+            fallback_obsdb = ObsDb(DURATION_FALLBACK_OBSDB[telescope])
+            print(f"Duration fallback ObsDb: {DURATION_FALLBACK_OBSDB[telescope]}")
+
         # If obsdb is still None, try using metadata_obsdb
         if obsdb is None and metadata_obsdb is not None:
             obsdb = metadata_obsdb
@@ -600,6 +664,8 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
                 # Get actual duration from obsdb
                 try:
                     obs_query_data = obsdb.query(f"obs_id='{obs_id}'")
+                    if len(obs_query_data) == 0 and fallback_obsdb is not None:
+                        obs_query_data = fallback_obsdb.query(f"obs_id='{obs_id}'")
                     if len(obs_query_data) == 0:
                         continue
                     obs_duration_seconds = obs_query_data[0]['duration']
@@ -615,6 +681,8 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
                             pwv = metadata_query_data[0].get('pwv_mean', None)
                     except Exception as e:
                         pass
+                if pwv is None and PWV_FALLBACK is not None:
+                    pwv = PWV_FALLBACK(obs_id, timestamp_extracted, obs_duration_seconds)
             
                 obs_duration_hours = obs_duration_seconds / 3600.0
             
@@ -630,7 +698,7 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
                         etio_hours = etio_seconds / 3600.0
                     
                         # For curve 1: obs_duration_hours (no cuts at all)
-                        week_start = dt - timedelta(days=dt.weekday())
+                        week_start = dt - timedelta(days=(dt.weekday() - WEEK_ANCHOR) % 7)
                         week_key = week_start.strftime('%Y-%m-%d')
                     
                         # Curve 1: All obs, no cuts - just raw observation duration
@@ -816,15 +884,17 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
         # First try to load from HDF5 as fallback if database doesn't have good data
         h5_wn_data = {}     # {(obs_id, band): per-detector median, uK*rt(s)}
         h5_array_net = {}   # {(obs_id, band): array NET of the obs, uK*rt(s)}
+        calibrated_bands = set()
          
         for band in bands:
-            agg_dir = os.path.join(output_dir, '..', '..', 'aggregation')
             try:
                 per_obs, h5_path, calibrated = load_noise_aggregation(agg_dir, band)
                 for obs_id, rec in per_obs.items():
                     # Convert: divide by 2, multiply by 1e6 for K->uK
                     h5_wn_data[(obs_id, band)] = (rec['median'] / 2.0) * 1e6
                     h5_array_net[(obs_id, band)] = (rec['array_net'] / 2.0) * 1e6
+                if calibrated:
+                    calibrated_bands.add(band)
                 if h5_path:
                     print(f"  {band}: {len(per_obs):,} observations from "
                           f"{os.path.basename(h5_path)}"
@@ -839,6 +909,7 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
             obs_array_net = []
             obs_ids_wn = []
             debug_skipped_empty = 0
+            skipped_uncalibrated = 0
 
             for obs_id in sorted(obs_band_data.keys()):
                 if band not in obs_band_data[obs_id]:
@@ -852,6 +923,12 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
                 an_list = obs_band_data[obs_id][band]['array_noise']
                 if (obs_id, band) in h5_wn_data:
                     wn_net = h5_wn_data[(obs_id, band)]
+                elif band in calibrated_bands:
+                    # The DB column is in relcal'd pW, ~10x below K_CMB (see
+                    # build_calibrated_noise.py): mixing it with calibrated values
+                    # made every obs after 2026-11-02 look ~10x quieter. Skip it.
+                    skipped_uncalibrated += 1
+                    continue
                 elif an_list:
                     # Median of array_noise * sqrt(n_array_noise) over the wafers
                     # of this obs-band. Zeros are excluded upstream now, but guard
@@ -881,6 +958,9 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
                 obs_array_net.append(h5_array_net.get((obs_id, band), np.nan))
                 obs_ids_wn.append(obs_id)
 
+            if skipped_uncalibrated:
+                print(f"  {band}: {skipped_uncalibrated} observations left out: not in the calibrated "
+                      f"aggregation files (no uncalibrated database fallback)")
             if not obs_times_wn:
                 print(f"⚠ No white noise data for {band} (skipped {debug_skipped_empty} obs with empty array_noise)")
                 continue
@@ -909,7 +989,7 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
             for dt, an in zip(obs_times_wn_sorted, _an):
                 if not np.isfinite(an):
                     continue
-                ws = dt - timedelta(days=dt.weekday())
+                ws = dt - timedelta(days=(dt.weekday() - WEEK_ANCHOR) % 7)
                 weekly_an[ws.strftime('%Y-%m-%d')].append(an)
                 week_dates_an[ws.strftime('%Y-%m-%d')] = ws
             an_week_dates = [week_dates_an[k] for k in sorted(weekly_an)]
@@ -929,7 +1009,7 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
             week_dates_wn = {}
             
             for dt, wn in zip(obs_times_wn_sorted, obs_wn_median_sorted):
-                week_start = dt - timedelta(days=dt.weekday())
+                week_start = dt - timedelta(days=(dt.weekday() - WEEK_ANCHOR) % 7)
                 week_key = week_start.strftime('%Y-%m-%d')
                 weekly_wn[week_key].append(wn)
                 week_dates_wn[week_key] = week_start
@@ -1015,7 +1095,7 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
         # ===== PLOT 4: MAP DEPTH (using HDF5 aggregation data) =====
         for band in bands:
             # Load white noise data from HDF5 file
-            h5_file = os.path.join(output_dir, '..', '..', 'aggregation', f'noise_aggregation_{band}.h5')
+            h5_file = os.path.join(agg_dir, f'noise_aggregation_{band}.h5')
             if not os.path.exists(h5_file):
                 print(f"  HDF5 not found: {h5_file}")
                 continue
@@ -1087,7 +1167,7 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
             weekly_data = defaultdict(lambda: {'observations': [], 'week_start': None})
             for day_key in sorted(daily_combined.keys()):
                 day_dt = daily_dates[day_key]
-                week_start = day_dt - timedelta(days=day_dt.weekday())
+                week_start = day_dt - timedelta(days=(day_dt.weekday() - WEEK_ANCHOR) % 7)
                 week_key = week_start.strftime('%Y-%m-%d')
                 weekly_data[week_key]['week_start'] = week_start
                 
@@ -1101,7 +1181,7 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
             weekly_data = defaultdict(lambda: {'observations': [], 'week_start': None})
             for day_key in sorted(daily_combined.keys()):
                 day_dt = daily_dates[day_key]
-                week_start = day_dt - timedelta(days=day_dt.weekday())
+                week_start = day_dt - timedelta(days=(day_dt.weekday() - WEEK_ANCHOR) % 7)
                 week_key = week_start.strftime('%Y-%m-%d')
                 weekly_data[week_key]['week_start'] = week_start
                 
@@ -1326,7 +1406,7 @@ def generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir
                     continue
 
                 det_seconds = band_data[band]['samples'] / SAMPLE_RATE_HZ
-                week_start = dt - timedelta(days=dt.weekday())
+                week_start = dt - timedelta(days=(dt.weekday() - WEEK_ANCHOR) % 7)
                 week_key = week_start.strftime('%Y-%m-%d')
                 weekly_det_seconds[week_key] += det_seconds
                 week_dates_me[week_key] = week_start
@@ -2059,9 +2139,12 @@ def main():
     parser.add_argument('--net-source', choices=sorted(NET_BENCHMARK_SETS), default='deck',
                         help="'deck' keeps the f090/f150 NET targets printed in "
                              "f2f_data_retention.pdf and takes f220/f280 from V3r6; "
-                             "'v3r6' puts all four bands on the V3r6 model.")
+                             "'v3r6' puts all four bands on the V3r6 model; "
+                             "'v3r0' puts all four on the V3r0 forecast model.")
     parser.add_argument('--out-dir', default=None,
-                        help='combined-plot output directory (default <base-dir>/summary_plots)')
+                        help='output directory (default: combined plots in <base-dir>/summary_plots, '
+                             'per-platform plots in <version>/analysis/<platform>). When set, both go '
+                             'under it, per-platform ones in <out-dir>/<version_dir>/.')
     args = parser.parse_args()
 
     base_dir = args.base_dir
@@ -2111,7 +2194,12 @@ def main():
             continue
 
         print(f"\nProcessing {version_dir} ({os.path.basename(db_path)})...")
-        plot_data = generate_detector_yield_and_efficiency_plots(db_path, telescope, version_dir)
+        # With --out-dir, per-platform plots go under it too, so an alternative
+        # run (e.g. --net-source v3r0) never overwrites <version>/analysis/.
+        platform_out = os.path.join(args.out_dir, version_dir) if args.out_dir else None
+        plot_data = generate_detector_yield_and_efficiency_plots(
+            db_path, telescope, version_dir, output_dir=platform_out,
+            agg_dir=os.path.join(version_path, 'aggregation') if args.out_dir else None)
         if plot_data:
             results_by_version[version_number][telescope] = plot_data
 

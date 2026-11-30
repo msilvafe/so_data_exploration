@@ -38,9 +38,9 @@ everything downstream should select on ``valid``.
 Usage
 -----
     python3 build_calibrated_noise.py satp2_260702 \\
-        --context contexts/satp2/use_this_local_260824_abscalr2.yaml
+        --context ~/iso-sat-local/v4/contexts/satp2/use_this_local_260824_abscalr2.yaml
 
-Run from the iso-sat v4 root so the context path resolves.
+The abscal r2 context lives in ~/iso-sat-local/v4 (personal, not in the iso-sat repo).
 """
 
 import argparse
