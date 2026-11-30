@@ -1,0 +1,6 @@
+#SCRON --account=simonsobs
+#SCRON --job-name=sat-weekly-driver
+#SCRON --time=00:30:00
+#SCRON --cpus-per-task=1
+#SCRON --output=/scratch/gpfs/SIMONSOBS/sat-iso/v4/weekly/driver_%j.log
+0 8 * * 0 /home/ms3067/so_data_exploration/tiger/202601_v4/weekly/sat_weekly_scron.sh
