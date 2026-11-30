@@ -57,6 +57,7 @@ import sys
 PREPROC_ROOT = '/scratch/gpfs/SIMONSOBS/sat-iso/v4/preprocessing'
 CUTS_STATS_ROOT = '/scratch/gpfs/SIMONSOBS/sat-iso/v4/cuts_stats'
 REPO_ROOT = os.path.expanduser('~/repos/iso-sat/v4')
+LOCAL_ROOT = os.path.expanduser('~/iso-sat-local/v4')   # personal 261102 contexts (not in the iso-sat repo)
 
 # Bands carried by each tube flavor. Mirrors track_cuts_and_stats_parallel.py;
 # note obsdb spells the UHF flavor 'uhf', not 'uf'.
@@ -72,7 +73,7 @@ VERSIONS = {
     'satp1_260702': dict(
         telescope='satp1',
         obs_list=f'{CUTS_STATS_ROOT}/satp1_260702/satp1_260702_obslist_20261103.txt',
-        context=f'{REPO_ROOT}/contexts/satp1/use_this_local_261102.yaml',
+        context=f'{LOCAL_ROOT}/contexts/satp1/use_this_local_261102.yaml',
         init_archive=f'{PREPROC_ROOT}/satp1_20260702_init/process_archive.sqlite',
         proc_archive=f'{PREPROC_ROOT}/satp1_20260702_proc/process_archive.sqlite',
         # The first two logs are this archive's own runs, but between them they
@@ -113,7 +114,7 @@ VERSIONS = {
     'satp3_260702': dict(
         telescope='satp3',
         obs_list=f'{CUTS_STATS_ROOT}/satp3_260702/satp3_260702_obslist_20261103.txt',
-        context=f'{REPO_ROOT}/contexts/satp3/use_this_local_261102.yaml',
+        context=f'{LOCAL_ROOT}/contexts/satp3/use_this_local_261102.yaml',
         # The _temp dirs are the live ones the _update configs write to; the
         # non-_temp pair is an older partial run.
         init_archive=f'{PREPROC_ROOT}/satp3_20260702_init_temp/process_archive.sqlite',

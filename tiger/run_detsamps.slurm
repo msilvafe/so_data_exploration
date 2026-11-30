@@ -14,7 +14,7 @@ set -e
 export SOTODLIB_RESOURCES='{"de421.bsp": "file:///scratch/gpfs/SIMONSOBS/planets/de421.bsp"}'
 
 # Log file
-log="/home/ms3067/repos/iso-sat/v4/log_getsamps_satp1"
+log="/home/ms3067/iso-sat-local/v4/logs/log_getsamps_satp1"
 
 #=========== Compute runtime parameters ============
 

@@ -18,6 +18,7 @@ export OMP_NUM_THREADS=1
 
 # Configuration
 BASE_DIR="${HOME}/repos/iso-sat/v4"
+LOCAL_DIR="${HOME}/iso-sat-local/v4"   # personal _update configs and 261102 contexts (not in the iso-sat repo)
 SCRIPT_PATH="/home/ms3067/so_data_exploration/track_cuts_and_stats_parallel.py"
 SAT_TAG="satp3"
 
@@ -25,8 +26,8 @@ SAT_TAG="satp3"
 # at the live satp3_20260702_{init,proc}_temp archives (the non-_temp dirs are an
 # older partial run) and at the 261102 context, which is the only one with
 # metadata past 2026-01-08.
-INIT_CONFIG="${BASE_DIR}/preprocessing/satp3/preprocessing_config_260702_init_update.yaml"
-PROC_CONFIG="${BASE_DIR}/preprocessing/satp3/preprocessing_config_260702_proc_update.yaml"
+INIT_CONFIG="${LOCAL_DIR}/preprocessing/satp3/preprocessing_config_260702_init_update.yaml"
+PROC_CONFIG="${LOCAL_DIR}/preprocessing/satp3/preprocessing_config_260702_proc_update.yaml"
 # Union of listv4.txt, listv4_update_20261102.txt and everything in the init
 # archive, so the stats cover the archive as updated on 2026-11-02.
 OBS_LIST="/scratch/gpfs/SIMONSOBS/sat-iso/v4/cuts_stats/satp3_260702/satp3_260702_obslist_20261103.txt"
