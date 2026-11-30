@@ -188,19 +188,24 @@ def extract_sample_cuts(meta_init, padded_valid, flag_labs):
     if not flag_labs:
         return sample_cuts
 
+    # Several labels can share a base name (the LAT config has one
+    # source_flags.<planet> per planet, all stored in the single source_flags
+    # column). Each cur_flag below already excludes earlier labels, so the
+    # per-label counts are disjoint and summing them gives that column's total;
+    # assigning would keep only the last planet's count.
     prev_flags = None
     for fl in flag_labs:
         base_label = fl.split('.')[0]
+        sample_cuts.setdefault(base_label, 0)
         if fl not in meta_init.preprocess:
-            sample_cuts[base_label] = 0
             continue
         if prev_flags is None:
             cur_flag = meta_init.preprocess[fl]
         else:
             cur_flag = meta_init.preprocess[fl] * ~prev_flags
-        
+
         cur_count = count_ranges_matrix_samples(cur_flag * padded_valid)
-        sample_cuts[base_label] = cur_count
+        sample_cuts[base_label] += cur_count
         if prev_flags is None:
             prev_flags = cur_flag.copy()
         else:
@@ -223,7 +228,9 @@ def build_process_names(configs_init, configs_proc):
         Ordered list of process names including the initial state.
     """
     cfg_init, _ = pp_util.get_preprocess_context(configs_init)
-    cfg_proc, _ = pp_util.get_preprocess_context(configs_proc)
+    # Single-layer archives (e.g. the LAT preprocess_tod runs) have no proc
+    # config; get_preprocess_context(None) would raise.
+    cfg_proc = pp_util.get_preprocess_context(configs_proc)[0] if configs_proc else None
 
     names = ["starting"]
 

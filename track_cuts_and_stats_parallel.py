@@ -99,15 +99,19 @@ def _main(executor, as_completed_callable, args):
     with open(args.init_config, 'r') as f:
         configs_init = yaml.safe_load(f)
     
-    with open(args.proc_config, 'r') as f:
-        configs_proc = yaml.safe_load(f)
-    
+    # Single-layer archives (LAT preprocess_tod runs) have no proc config.
+    configs_proc = None
+    if args.proc_config:
+        with open(args.proc_config, 'r') as f:
+            configs_proc = yaml.safe_load(f)
+
     # Build process names and flag labels for table creation
     process_names = build_process_names(configs_init, configs_proc)
     cfg_init, context = pp_util.get_preprocess_context(configs_init)
     pipe_init = Pipeline(cfg_init["process_pipe"])
     full_flag_labels = get_sorted_flag_labs(pipe_init)
-    base_flag_labels = [label.split('.')[0] for label in full_flag_labels]
+    # dict.fromkeys dedupes while keeping order (LAT: six source_flags.<planet>)
+    base_flag_labels = list(dict.fromkeys(label.split('.')[0] for label in full_flag_labels))
     
     # Get observation list first
     if args.obs_list:
@@ -129,52 +133,42 @@ def _main(executor, as_completed_callable, args):
     
     logger.info(f'Processing {len(obs_list)} observations')
     
-    # Query unique bands from obsdb using tube_flavor
-    bands = []
+    # Bands (from tube_flavor) and, optionally, wafer slots are looked up per
+    # observation. The SATs have one tube, so this matches the old behaviour of
+    # reading tube_flavor from the first observation only; the LAT has MF and
+    # UHF tubes in the same list, where the first-obs lookup assigned every
+    # observation the first tube's bands.
     tube_flavor_to_bands = {
         'lf': ['f030', 'f040'],
         'mf': ['f090', 'f150'],
         'uhf': ['f220', 'f280'],
     }
-    try:
-        if context.obsdb and obs_list:
-            # Query tube_flavor from first observation
-            rs = context.obsdb.query(f"obs_id = '{obs_list[0]['obs_id']}'")
-            # Convert ResultSet to list to check if results exist
-            results = list(rs)
-            if len(results) > 0:
-                # Access tube_flavor from the first result row
-                if 'tube_flavor' in results[0]:
-                    tube_flavor = results[0]['tube_flavor']
-                    bands = tube_flavor_to_bands.get(tube_flavor, [])
-                    if args.verbosity >= 2:
-                        logger.info(f"Found tube_flavor='{tube_flavor}' for {obs_list[0]['obs_id']}")
-                else:
-                    if args.verbosity >= 2:
-                        logger.info(f"'tube_flavor' field not in obsdb results. Available fields: {list(results[0].keys())}")
-            else:
-                if args.verbosity >= 2:
-                    logger.info(f"No results from obsdb query for {obs_list[0]['obs_id']}")
-        elif not context.obsdb:
+    default_bands = ['f090', 'f150']
+    default_wafers = [f'ws{i}' for i in range(7)]
+    obs_groups = {}
+    n_default_bands = 0
+    for obs in obs_list:
+        row = None
+        try:
+            if context.obsdb is not None:
+                row = context.obsdb.get(obs['obs_id'])
+        except Exception as e:
             if args.verbosity >= 2:
-                logger.info("context.obsdb is not available")
-        elif not obs_list:
-            if args.verbosity >= 2:
-                logger.info("No observation IDs loaded")
-    except Exception as e:
-        if args.verbosity >= 2:
-            logger.error(f"Exception during band detection: {e}")
-        if args.verbosity >= 3:
-            import traceback
-            logger.error(traceback.format_exc())
-    
-    # Fall back to defaults if band detection fails
-    if not bands:
-        bands = ['f090', 'f150']
-        logger.info(f'Using default bands: {bands}')
-    else:
-        logger.info(f'Detected bands: {bands}')
-    
+                logger.error(f"obsdb lookup failed for {obs['obs_id']}: {e}")
+        obs_bands = tube_flavor_to_bands.get(row.get('tube_flavor')) if row else None
+        if not obs_bands:
+            obs_bands = default_bands
+            n_default_bands += 1
+        obs_wafers = default_wafers
+        if args.wafers_from_obsdb and row and row.get('wafer_slots_list'):
+            obs_wafers = [w.strip() for w in row['wafer_slots_list'].split(',') if w.strip()]
+        obs_groups[obs['obs_id']] = (obs_wafers, obs_bands)
+    bands = sorted({b for _, obs_bands in obs_groups.values() for b in obs_bands})
+    logger.info(f'Bands across observations: {bands}')
+    if n_default_bands:
+        logger.info(f'{n_default_bands} observations had no tube_flavor in obsdb; '
+                    f'used default bands {default_bands}')
+
     # Filter existing observations if not overwriting
     if not args.overwrite and os.path.exists(args.db_path):
         filter_obsdb = None
@@ -195,9 +189,9 @@ def _main(executor, as_completed_callable, args):
     # Create work list - each item is (obs_id, wafer, band)
     work_items = []
     for obs in obs_list:
-        for ws_idx in range(7):
-            wafer = f'ws{ws_idx}'
-            for band in bands:
+        obs_wafers, obs_bands = obs_groups[obs['obs_id']]
+        for wafer in obs_wafers:
+            for band in obs_bands:
                 work_items.append((obs['obs_id'], wafer, band))
     
     logger.info(f'Total work items: {len(work_items)}')
@@ -345,7 +339,11 @@ def _main(executor, as_completed_callable, args):
 def main():
     parser = argparse.ArgumentParser(description='Track cuts and statistics in parallel via sotodlib get_exec_env')
     parser.add_argument('--init-config', required=True, help='Init pipeline config file')
-    parser.add_argument('--proc-config', required=True, help='Proc pipeline config file') 
+    parser.add_argument('--proc-config', default=None,
+                        help='Proc pipeline config file (omit for single-layer archives)')
+    parser.add_argument('--wafers-from-obsdb', action='store_true',
+                        help="Take each observation's wafer slots from obsdb wafer_slots_list "
+                             "instead of ws0-ws6 (use for the LAT: 3 slots per tube)")
     parser.add_argument('--db-path', required=True, help='SQLite database path')
     parser.add_argument('--query', help='Query to pass to observation list')
     parser.add_argument('--obs-list', help='Text file with list of observation IDs')
