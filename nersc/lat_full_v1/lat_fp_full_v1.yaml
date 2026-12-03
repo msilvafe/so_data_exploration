@@ -1,0 +1,38 @@
+# lat_fp_build.py / lat_fp_site.py config for the LAT full/v1 archive on NERSC (template: fill the TODOs).
+# Paths may use $PSCRATCH / $HOME / ~.
+archives: /global/cfs/cdirs/sobs/lat-iso/full/v1/preprocessing/archives/process_archive.sqlite
+# phase 2 outputs (track_cuts_and_stats_parallel.py --aggregate-noise T): TODO set to where you wrote them
+aggregation: TODO/aggregation/noise_aggregation_{band}.h5
+stats_db: TODO/databases/TODO.sqlite
+# from the context /global/cfs/cdirs/sobs/lat-iso/full/v1/contexts/use_this_261119.yaml: TODO check each one
+obsdb: TODO/lat_obsdb_TODO.sqlite                    # the context's obsdb
+manifests: /global/cfs/cdirs/sobs/metadata/lat/manifests    # TODO confirm: the context's {manifestdir}
+det_match: TODO                                      # e.g. lat_det_match_260520m: the det_match version the context uses
+focal_plane: TODO                                    # e.g. lat_focal_plane_250810r6: the focal_plane version the context uses
+out: $PSCRATCH/lat_full_v1/fp_maps
+# Saved sub-AxisManagers that carry `valid`, in process_pipe order, for the full/v1 config (appendix of the brief).
+# Same as the tiger lat_20261114 run except: no tod_stats step, and noise has no select (so noiseT is the last step
+# and nothing is attributed to "noise"). Check with --check-steps before the build; names can differ by sotodlib version.
+steps: [fp_flags, det_cal_nan_flags, turnaround_flags, det_bias_flags, trends, source_flags, jumps_2pi, jumps_slow,
+        glitches, noiseT]
+cut_after:
+  fp_flags: fp_flags
+  det_cal_nan_flags: detcal_nan_cuts
+  turnaround_flags: other
+  det_bias_flags: det_bias_flags
+  trends: trends
+  source_flags: source_flags (planets)
+  jumps_2pi: jumps (2pi)
+  jumps_slow: jumps (slow)
+  glitches: glitches / relcal missing      # glitches select (23) + calibrate relcal missing_factor select (30)
+# page (lat_fp_site.py); the render normally runs on tiger, see the brief
+site:
+  start: TODO                                 # first day of the archive (YYYY-MM-DD)
+  week_stop: TODO                             # a Sunday on or after the last archived day
+  stop: TODO                                  # the day after the last archived day
+  period_note: whole LAT full/v1 archive
+  work: $PSCRATCH/lat_full_v1/fp_maps
+  out: $PSCRATCH/lat_full_v1/lat_fp_detector_maps_site
+  sub: LAT full/v1 preprocessing (NERSC)
+  source: LAT full/v1 preprocessing archive on NERSC (context use_this_261119)
+  pwv_dirs: []                                # APEX PWV h5 blocks (apex_pwv_*.h5); empty -> frames say "no APEX data"

@@ -1,0 +1,7 @@
+platform,band,template,never_loaded,nl_no_det_match,nl_matched_not_loaded,always_cut,always_cut_attr,ac_both,ac_median_groups,ac_single_step_ge90,ac:dark_dets,ac:fp_flags / detcal_nan_cuts,ac:det_bias_flags,ac:trends,ac:jumps (slow),ac:jumps (2pi),ac:glitches,ac:source_flags (moon),ac:ptp_flags,ac:noise / cut_bad_dist / relcal,ac:noisy_subscan_flags,ac:other (init),ac:proc layer (azss / noise fit / inv_var),ac:group lost after init
+satp1,f090,6020,917,595,322,657,657,657,6034.0,284,4,324,4,0,0,9,0,0,230,53,1,0,32,0
+satp1,f150,5892,978,797,181,323,323,323,4489.0,110,0,132,7,0,0,4,1,0,89,47,2,0,41,0
+satp2,f220,6020,1151,769,382,97,97,97,2658.0,33,0,17,3,1,0,0,1,0,20,55,0,0,0,0
+satp2,f280,5958,1326,931,395,135,135,135,2710.0,44,0,23,7,1,0,0,1,0,40,63,0,0,0,0
+satp3,f090,5836,873,482,391,378,378,378,10571.0,199,0,186,0,0,0,0,0,0,52,54,0,0,86,0
+satp3,f150,5894,819,417,402,332,332,332,9905.0,169,0,143,1,0,0,0,0,0,40,64,0,0,84,0

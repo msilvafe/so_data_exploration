@@ -296,6 +296,19 @@ def fp_data(p):
     return _FP[p]
 
 
+_FPL = {}
+
+
+def fp_loaded(p):
+    """longterm/<p>/fp_loaded.npz from fp_loaded_build.py: (template det, day) cells where the detector was loaded
+    (in the dets axis of an init-archive group). None if it has not been built."""
+    if p not in _FPL:
+        f = f'{LONGTERM_ROOT}/longterm/{p}/fp_loaded.npz'
+        _FPL[p] = dict(np.load(f)) if os.path.exists(f) else None
+    return _FPL[p]
+
+
+FP_NOT_LOADED = '#7b3294'
 FP_MIN_HOURS = 10                     # fewer CMB observing hours in an interval: no map (fractions are 0 or 1 per obs)
 FP_SCALE = [[0.0, '#b2182b'], [0.25, '#ef8a62'], [0.5, '#d9d9d9'], [0.75, '#67a9cf'], [1.0, '#2166ac']]
 
@@ -330,14 +343,32 @@ def fig_fp_map(p, a0, a1):
         ratio = frac / med
         xi, eta = np.degrees(z[f'{b}_xi']), np.degrees(z[f'{b}_eta'])
         ax = '' if j == 0 else str(j + 1)
+        never = t & (frac == 0)
+        # split the never-kept detectors by whether they were loaded at all, if fp_loaded.npz covers the interval
+        zl, loaded = fp_loaded(p), None
+        if zl is not None and len(zl.get(f'{b}_load_day', [])):
+            ldd = zl[f'{b}_load_day']
+            last_obs = od[(od >= d0) & (od < d1)].max()
+            if ldd.max() >= last_obs:
+                loaded = np.zeros(len(uf), bool)
+                loaded[zl[f'{b}_load_det'][(ldd >= d0) & (ldd < d1)]] = True
+        first = not tr                # the first band drawn carries the legend entries
+        layers = [(pos, dict(marker=dict(size=4, color=np.round(ratio[pos], 3).tolist(), coloraxis='coloraxis'),
+                             name='kept (colour: × median)', legendgroup='kept', showlegend=first))]
+        if loaded is None:
+            layers.append((never, dict(marker=dict(size=3, color='#525252', symbol='x-thin', line=dict(width=1, color='#525252')),
+                                       name='never kept', legendgroup='never', showlegend=first)))
+        else:
+            layers += [(never & loaded, dict(marker=dict(size=5, color='black', symbol='x-thin', line=dict(width=1.2, color='black')),
+                                             name='never kept: loaded, cut every time', legendgroup='cut', showlegend=first)),
+                       (never & ~loaded, dict(marker=dict(size=6, color=FP_NOT_LOADED, symbol='cross-thin',
+                                                          line=dict(width=1.2, color=FP_NOT_LOADED)),
+                                              name='never kept: never loaded', legendgroup='notloaded', showlegend=first))]
         cd_ = np.stack([z[f'{b}_det_id'], uf, np.round(sec / 3600, 1), np.round(100 * frac, 1), np.round(ratio, 2)], axis=1)
-        for sel, kw in ((pos, dict(marker=dict(size=4, color=np.round(ratio[pos], 3).tolist(), coloraxis='coloraxis'),
-                                   name=f'{b}')),
-                        (t & (frac == 0), dict(marker=dict(size=3, color='#525252', symbol='x-thin', line=dict(width=1, color='#525252')),
-                                               name=f'{b}: never kept'))):
-            if sel.any():
+        for sel, kw in layers:
+            if sel.any() or first:
                 tr.append(dict(type='scattergl', mode='markers', x=np.round(xi[sel], 3).tolist(), y=np.round(eta[sel], 3).tolist(),
-                               xaxis=f'x{ax}', yaxis=f'y{ax}', customdata=cd_[sel].tolist(), showlegend=False,
+                               xaxis=f'x{ax}', yaxis=f'y{ax}', customdata=cd_[sel].tolist(),
                                hovertemplate='%{customdata[0]} (%{customdata[1]})<br>%{customdata[2]} det-h, %{customdata[3]}% of the '
                                              'interval<br>%{customdata[4]} × median<extra>' + b + '</extra>', **kw))
         lay[f'xaxis{ax}'] = dict(title=f'{b}: xi [deg]', domain=[j / len(bands) + 0.02, (j + 1) / len(bands) - 0.04],
@@ -348,12 +379,15 @@ def fig_fp_map(p, a0, a1):
         per.columns = ['med', 'low']
         bad = per[(per['med'] < 0.7) | (per['low'] > 0.5)]
         notes.append(f'{b}: median detector kept {100 * med:.0f}% of the {T / 3600:.0f} h; '
-                     f'{100 * np.mean(ratio[t] < 0.5):.0f}% of detectors below 0.5× median, {int((t & (frac == 0)).sum())} never kept'
+                     f'{100 * np.mean(ratio[t] < 0.5):.0f}% of detectors below 0.5× median, {int(never.sum())} never kept'
+                     + (f' ({int((never & loaded).sum())} loaded but cut every time, {int((never & ~loaded).sum())} never loaded)'
+                        if loaded is not None else '')
                      + (('; low wafers: ' + ', '.join(f'{u} (median {r.med:.2f}×, {100 * r.low:.0f}% below 0.5×)'
                                                       for u, r in bad.iterrows())) if len(bad) else ''))
     if not tr:
         return None, ''
-    lay.update(height=480, margin=dict(l=60, r=20, t=30, b=50), plot_bgcolor='white',
+    lay.update(height=520, margin=dict(l=60, r=20, t=30, b=90), plot_bgcolor='white', showlegend=True,
+               legend=dict(orientation='h', x=0, y=-0.13, xanchor='left', yanchor='top', itemsizing='constant'),
                coloraxis=dict(colorscale=FP_SCALE, cmin=0, cmax=2,
                               colorbar=dict(title=dict(text='× median', side='right'), thickness=10)))
     return dict(data=tr, layout=lay), '; '.join(notes)
@@ -1443,8 +1477,11 @@ def render(scope, pls, cad, a0, a1, labels, k, root, generated):
                 sec['figs'].append(dict(id='f_fpmap', note='Where on the focal plane the detector-hours came from. Each point is one '
                                         'detector: its detector-hours in this interval (CMB observations in which it survived preprocessing) '
                                         'divided by the interval\'s CMB observing hours, then by the median of that fraction over the band\'s '
-                                        'detectors that were kept at least once. Red: a detector kept much less than usual; grey x: never '
-                                        'kept (cut every time, or never tuned); wafers absent all interval are not drawn. A red patch that '
+                                        'detectors that were kept at least once. Red: a detector kept much less than usual. Never kept: black x, '
+                                        'loaded but cut in every observation of the interval; purple +, never loaded (not in any '
+                                        'preprocessing group: not tuned/biased, or no det_match/det_cal); grey x where that split is not '
+                                        'available yet. Wafers absent all interval are not drawn. Click a legend entry to show or hide '
+                                        'that layer (it applies to both bands). A red patch that '
                                         'is not red in other intervals is a part of the focal plane that went bad in this one. '
                                         + html.escape(fp_note)))
         if sid == '1.2':

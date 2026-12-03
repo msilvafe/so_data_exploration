@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Publish-time steps for the weekly SAT reports: agent review, job approval, NERSC rsync.
+"""Publish-time steps for the weekly SAT reports: agent review, job approval, rsync to the site public_html.
 
-Run by hand on a tiger LOGIN node (the API and NERSC are not reachable from compute nodes):
+Run by hand on a tiger LOGIN node (the API and the site login host are not reachable from compute nodes):
 
     sat_weekly_review.py --review            review the newest week, then ask about jobs and rsync
     sat_weekly_review.py --review --dry-run  build the prompt and print the claude command only
@@ -11,7 +11,7 @@ The review runs Claude Code headless (`claude -p`) with read-only tools: Read, G
 one Bash command, qr_query.py (SELECT-only on databases opened mode=ro). It cannot write files,
 fetch from the web or submit jobs. Its answer is saved to
     /scratch/gpfs/SIMONSOBS/users/ms3067/qr_agent/<week>/review.md
-which is private: it is not copied to NERSC. Any job it proposes is saved under proposed/,
+which is private: it is not copied to the site. Any job it proposes is saved under proposed/,
 checked against the limits below, shown to you, and submitted only if you answer y.
 
 Needs the Claude Code CLI on PATH and a credential: `claude` logged in once interactively,
@@ -35,8 +35,8 @@ REPORTS = '/scratch/gpfs/SIMONSOBS/sat-iso/v4/cuts_stats/quality_reports'
 AGENT = '/scratch/gpfs/SIMONSOBS/users/ms3067/qr_agent'
 READ_DIRS = [REPORTS, '/scratch/gpfs/SIMONSOBS/sat-iso/v4/weekly', '/scratch/gpfs/SIMONSOBS/sat-iso/v4/cuts_stats',
              '/scratch/gpfs/SIMONSOBS/sat-iso/v4/preprocessing', AGENT]
-NERSC_DST = 'nersc:/global/cfs/cdirs/sobs/www/users/msilvafe/sat_quality_reports/'
-PUBLIC_URL = 'https://portal.nersc.gov/project/sobs/users/msilvafe/sat_quality_reports/index.html'
+# `site_login` is the ssh host in ~/.ssh/config (login.simonsobs.org; password + TOTP).
+SITE_DST = 'site_login:/so/home/msilvafe/public_html/sat_quality_reports/'
 # The user's CLAUDE.md asks for fable on "judging whether a result or anomaly is real" and
 # "designing a non-obvious analysis"; override with --model.
 MODEL = 'claude-fable-5-2'
@@ -190,11 +190,11 @@ def main():
                     json.dump(submitted, open(f'{wdir}/submitted.json', 'w'), indent=1)
 
     if not a.no_publish:
-        print('\nThe NERSC portal is public (no password). The agent review stays private and is not copied.')
-        if ask(f'rsync {REPORTS}/ to {NERSC_DST}?'):
+        print('\nThe site public_html is served on the web. The agent review stays private and is not copied.')
+        if ask(f'rsync {REPORTS}/ to {SITE_DST}?'):
             subprocess.run(['rsync', '-av', '--chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r', '--exclude=longterm/',
-                            f'{REPORTS}/', NERSC_DST], check=False)
-            print('->', PUBLIC_URL)
+                            f'{REPORTS}/', SITE_DST], check=False)
+            print('->', SITE_DST)
     return 0
 
 

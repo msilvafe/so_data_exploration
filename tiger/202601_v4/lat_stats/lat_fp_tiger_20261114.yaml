@@ -1,0 +1,36 @@
+# lat_fp_build.py / lat_fp_site.py config: the user's own LAT run on tiger (lat_20261114, SO nominal config,
+# 2025-01-30 .. 2025-12-12; context ~/repos/iso-lat/quack/contexts/use_this_local_20261114.yaml).
+archives: /scratch/gpfs/SIMONSOBS/users/ms3067/quack_data/preprocessing/lat_20261114/process_archive.sqlite
+aggregation: /scratch/gpfs/SIMONSOBS/users/ms3067/quack_data/cuts_and_stats/lat_20261114/aggregation/noise_aggregation_{band}.h5
+stats_db: /scratch/gpfs/SIMONSOBS/users/ms3067/quack_data/cuts_and_stats/lat_20261114/databases/cuts_stats_lat_20261114.sqlite
+obsdb: /scratch/gpfs/SIMONSOBS/so/tracked/metadata/lat/lat_obsdb_240911m_local.sqlite
+manifests: /scratch/gpfs/SIMONSOBS/so/tracked/metadata/lat/manifests
+det_match: lat_det_match_260520m          # the context's versions
+focal_plane: lat_focal_plane_250810r6
+out: /scratch/gpfs/SIMONSOBS/users/ms3067/quack_data/cuts_and_stats/lat_20261114/analysis/fp_maps
+# saved sub-AxisManagers that carry `valid`, in process_pipe order (preprocessing_config_20261114.yaml), and the
+# label of the select(s) between each one and the next
+steps: [fp_flags, det_cal_nan_flags, turnaround_flags, det_bias_flags, trends, source_flags, jumps_2pi, jumps_slow,
+        glitches, noiseT, tod_stats]
+cut_after:
+  fp_flags: fp_flags
+  det_cal_nan_flags: detcal_nan_cuts
+  turnaround_flags: other
+  det_bias_flags: det_bias_flags
+  trends: trends
+  source_flags: source_flags (planets)
+  jumps_2pi: jumps (2pi)
+  jumps_slow: jumps (slow)
+  glitches: glitches / relcal missing      # glitches select (23) + calibrate relcal missing_factor select (31)
+  noiseT: noise                            # noise select (33): min/max white noise per band
+# page (lat_fp_site.py)
+site:
+  start: '2025-01-30'
+  week_stop: '2025-12-14'
+  stop: '2025-12-13'
+  period_note: whole lat_20261114 archive
+  work: /scratch/gpfs/SIMONSOBS/users/ms3067/quack_data/cuts_and_stats/lat_20261114/analysis/fp_maps
+  out: /home/ms3067/so_data_exploration/tiger/202601_v4/lat_fp_detector_maps_site
+  sub: lat_20261114 preprocessing (tiger, SO nominal config, 2025)
+  source: LAT lat_20261114 preprocessing archive on tiger (SO nominal LAT config and metadata, 2025-01-30 to 2025-12-12)
+  pwv_dirs: [/scratch/gpfs/SIMONSOBS/so/tracked/metadata/ancil/pwv-apex, /scratch/gpfs/SIMONSOBS/sat-iso/v4/ancil/pwv-apex]
