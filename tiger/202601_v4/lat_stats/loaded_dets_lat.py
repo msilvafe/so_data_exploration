@@ -22,7 +22,7 @@ import numpy as np
 from sotodlib import core
 from sotodlib.utils.procs_pool import get_exec_env
 
-BANDS = ('f090', 'f150', 'f220', 'f280')
+BANDS = ('f030', 'f040', 'f090', 'f150', 'f220', 'f280')
 
 
 _CTX = {}

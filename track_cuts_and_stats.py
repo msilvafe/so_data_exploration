@@ -592,7 +592,9 @@ def extract_statistics(aman_init, aman_proc, pipe_init, pipe_proc, return_aggreg
                 wn_to_aggregate = noise_obj.white_noise
             
             # Extract wafer slot number from wafer string (e.g., "ws0" -> 0)
-            wafer_slot = int(wafer.replace('ws', '')) if wafer and wafer.startswith('ws') else 0
+            # Non-numeric slots (the LAT LF tube's 'ws.') are stored as -1.
+            ws_num = wafer.replace('ws', '') if wafer and wafer.startswith('ws') else ''
+            wafer_slot = int(ws_num) if ws_num.isdigit() else -1
             wafer_slots = np.full(len(det_names), wafer_slot, dtype=np.int32)
             
             aggregate_data[pol] = {

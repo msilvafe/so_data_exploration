@@ -145,6 +145,16 @@ def _main(executor, as_completed_callable, args):
     }
     default_bands = ['f090', 'f150']
     default_wafers = [f'ws{i}' for i in range(7)]
+    # --wafer-override TUBE=SLOT[,SLOT]: the archive's group labels for a tube
+    # when they differ from obsdb's wafer_slots_list. The LAT LF tube o6
+    # (mfm_lot1) is archived as a single wafer_slot 'ws.' per band while obsdb
+    # lists ws0,ws1,ws2.
+    wafer_override = {}
+    for item in (args.wafer_override or []):
+        tube, slots = item.split('=', 1)
+        wafer_override[tube] = [w for w in slots.split(',') if w]
+    if wafer_override:
+        logger.info(f'Wafer overrides: {wafer_override}')
     obs_groups = {}
     n_default_bands = 0
     for obs in obs_list:
@@ -162,6 +172,8 @@ def _main(executor, as_completed_callable, args):
         obs_wafers = default_wafers
         if args.wafers_from_obsdb and row and row.get('wafer_slots_list'):
             obs_wafers = [w.strip() for w in row['wafer_slots_list'].split(',') if w.strip()]
+        if row and row.get('tube_slot') in wafer_override:
+            obs_wafers = wafer_override[row['tube_slot']]
         obs_groups[obs['obs_id']] = (obs_wafers, obs_bands)
     bands = sorted({b for _, obs_bands in obs_groups.values() for b in obs_bands})
     logger.info(f'Bands across observations: {bands}')
@@ -344,6 +356,9 @@ def main():
     parser.add_argument('--wafers-from-obsdb', action='store_true',
                         help="Take each observation's wafer slots from obsdb wafer_slots_list "
                              "instead of ws0-ws6 (use for the LAT: 3 slots per tube)")
+    parser.add_argument('--wafer-override', nargs='*', default=None,
+                        help="TUBE=SLOT[,SLOT] wafer slots to use for a tube instead of obsdb's "
+                             "(e.g. o6=ws. for the LAT LF tube, archived as wafer_slot 'ws.')")
     parser.add_argument('--db-path', required=True, help='SQLite database path')
     parser.add_argument('--query', help='Query to pass to observation list')
     parser.add_argument('--obs-list', help='Text file with list of observation IDs')
