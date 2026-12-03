@@ -82,6 +82,7 @@ def main():
         bands = [b for b in L.CFG['bands'] if f'{b}_det_id' in z]
         Q._FP[key], Q._FPL[key], Q.BANDS[key] = z, z, bands
         G.LABEL[key] = P.LABEL[key] = f'LAT {tube}'
+        G.START[key] = start                 # videos cover the page period, like the maps
         P.START[key], P.PERIOD_NOTE[key] = start, note
         keys.append(key)
         R = list(z['reasons'])

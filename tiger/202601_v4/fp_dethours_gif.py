@@ -35,6 +35,7 @@ import sat_quality_reports as Q  # noqa: E402
 
 UTC = dt.timezone.utc
 LABEL = {}                      # platform key -> title text (default: the key itself)
+START = {}                      # platform key -> 'YYYY-MM-DD': no week before this one (default: the first fp day)
 LAYER_TAG = {'kept': 'kept detectors only', 'never': 'never-kept detectors only'}
 NOT_LOADED = Q.FP_NOT_LOADED    # purple +: template detector not in any init-archive group that week
 CMAP = LinearSegmentedColormap.from_list('fp', [(v, c) for v, c in Q.FP_SCALE])
@@ -43,9 +44,12 @@ FEW = re.compile(r'(f\d{3}): only ([\d.]+) h of CMB observations')
 
 
 def weeks(p, stop):
-    """Sunday 00:00 UTC weeks from the one holding the first fp day to the last ending on or before stop."""
+    """Sunday 00:00 UTC weeks from the one holding the first fp day (or START[p], if later) to the last ending on or
+    before stop."""
     z = Q.fp_data(p)
     d0 = min(int(z[f'{b}_obs_day'].min()) for b in Q.BANDS[p] if f'{b}_obs_day' in z)
+    if p in START:
+        d0 = max(d0, int(dt.datetime.strptime(START[p], '%Y-%m-%d').replace(tzinfo=UTC).timestamp()) // Q.DAY)
     a = dt.datetime.fromtimestamp(d0 * Q.DAY, UTC)
     a = (a - dt.timedelta(days=(a.weekday() + 1) % 7)).replace(hour=0, minute=0, second=0, microsecond=0)
     out = []
