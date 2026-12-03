@@ -28,9 +28,9 @@ Work in phases and stop at each checkpoint (marked **ASK**) for my decision.
   - `lat_summary.json`, the numbers that page was built from;
   - `figures/`, the page figures.
   If the folder isn't there, ask me rather than guessing the layout.
-- The SAT dashboards this should resemble are already on NERSC:
-  `/global/cfs/cdirs/sobs/www/users/msilvafe/sat_quality_reports/`
-  (public at https://portal.nersc.gov/project/sobs/users/msilvafe/sat_quality_reports/index.html).
+- An older copy of the SAT dashboards this should resemble is on NERSC:
+  `/global/cfs/cdirs/sobs/www/users/msilvafe/sat_quality_reports/`. Use it only as a style reference.
+  New reports are published only to my site public_html (see phase 4), never to the NERSC portal.
 
 ## Code in this repo
 
@@ -96,8 +96,78 @@ Work in phases and stop at each checkpoint (marked **ASK**) for my decision.
   status.
 - Split by tube and band; the combined view is per band.
 - Write the output to my work area first.
-- **ASK** before publishing to the portal: it is public with no password, so check the content can be
-  public.
+- **Publishing:** reports no longer go to the NERSC portal. They go only to my site public_html, at
+  `site_login:/so/home/msilvafe/public_html/lat_quality_reports/` (the folder already exists).
+  - I copy them there myself: it needs my password and TOTP.
+  - When the pages are ready, give me the folder to copy and the `rsync` command.
+  - **ASK** first: the pages are public, so check the content can be public.
+
+### 5. Focal-plane detector maps page
+
+This is the LAT version of the SAT focal-plane page. It has a drop-down per optics tube. For each tube it shows:
+- weekly videos of where the detector-hours came from (kept detectors, and never-kept ones);
+- maps of the detectors never loaded and the detectors always cut over the whole period;
+- for the always-cut detectors, the cut step that removes them.
+
+A 2025-only version from the tiger `lat_20261114` run already exists. This phase reruns it on full/v1.
+
+**Prerequisite:** do this after phase 2. It needs the full/v1 stats DB and noise aggregation.
+
+**Code** (all in this repo):
+- `tiger/202601_v4/lat_stats/lat_fp_build.py` does the data step, which needs the archive.
+  - It is standalone: it needs only h5py, numpy, pandas and pyyaml, and imports nothing else from the repo.
+  - Every path and version comes from a YAML config.
+  - Templates: `nersc/lat_full_v1/lat_fp_full_v1.yaml` (fill its TODOs) and `nersc/lat_full_v1/run_lat_fp_build.slurm`.
+  - The tiger config `tiger/202601_v4/lat_stats/lat_fp_tiger_20261114.yaml` is a worked example.
+- `tiger/202601_v4/lat_stats/lat_fp_site.py` renders the page (videos, plots, HTML) from the builder's output.
+
+**How the builder works:**
+- **Loaded:** a detector is loaded in a group if it is in that group's `dets` axis in the archive.
+- **Cut step:** every saved step's `valid` RangesMatrix marks the detectors alive when the step ran. A detector is cut by the
+  select between the last saved step where it is alive and the next one.
+- **Kept:** survivors are the detectors in the noise aggregation. Detector-hours use obsdb durations; observing seconds per
+  day come from the stats DB.
+- **Output:** one `<tube>_fp.npz` per tube, about 0.4 MB each. Tubes are found from the obs_ids, so ASO tubes are picked up
+  automatically.
+
+**Steps**
+
+1. **Fill the config.**
+   - Take `obsdb`, `manifests`, and the `det_match` and `focal_plane` versions from the context's metadata list.
+   - Take `aggregation`, `stats_db` and `out` from your phase-2 outputs.
+   - Check that `focal_plane.h5` in that version has time-keyed top-level entries with `<tube>/<ufm>/focal_plane`
+     datasets. Tiger's `lat_focal_plane_250810r6` does, plus a `fake` entry that is skipped. If the layout differs,
+     adapt `positions()` and say so.
+2. **Check the step list.** Run on a login node (light reads):
+   `python3 lat_fp_build.py --config <cfg> --check-steps 20`.
+   - For each sample group it prints the alive count per configured step, the stats-DB cascade and the final count.
+   - **Pass:** "0 of 20 sample groups disagree".
+   - "saved steps not in config: ['acu_drops', 'smurfgaps']" is expected. Those steps have no select.
+   - Any other unlisted saved step, a non-monotonic sequence, or a final count different from the stats DB means
+     `steps` / `cut_after` don't match this config or sotodlib version. Fix them before the build.
+   - On tiger, `valid` of step k equals the stats-DB `det_<k-1>` count, i.e. the detectors entering step k.
+3. **Run the build as a job.**
+   - **ASK** before `sbatch`: fill `run_lat_fp_build.slurm` with the account, QOS and environment from phase 1, and show it
+     to me.
+   - Scale: tiger did 75,493 groups in 4 min on 32 CPUs, with 5.8 GB max RSS.
+4. **Sanity checks.** Report these with the numbers:
+   - 0 unreadable groups.
+   - For each band, the summed `kept` column of `<band>_counts` over the tubes equals the number of entries in
+     `noise_aggregation_<band>.h5` (`det_ids` length). On tiger they were equal in all four bands.
+   - `other` and `group lost after preprocessing` are near 0.
+   - The count of "loaded labels off the template". Those are detectors with no focal-plane position, and they are exactly
+     the ones `fp_flags` cuts. They can't be drawn, and the page footer says so.
+5. **Hand the output back.** Default: copy the `<tube>_fp.npz` files (a few MB) somewhere I can reach, and tell me where. I'll
+   bring them to tiger and render the page there with `lat_fp_site.py --config <tiger copy of the config> --fp-dir <dir>`.
+   Tiger has a working ffmpeg (MP4 + VP9 WebM) and the APEX PWV archive.
+   - Render at NERSC instead only if both of these hold:
+     - `ffmpeg -encoders` lists `mpeg4` and `libvpx-vp9`;
+     - the repo's SAT modules import there (`sat_quality_reports`, `fp_dethours_gif`, `fp_never_in_maps_plots`,
+       `fp_site_build`).
+   - Set the `site:` block when rendering at NERSC. For PWV, find the SO APEX PWV h5 archive on NERSC
+     (`apex_pwv_*.h5`, written by `sotodlib.io.ancil`). Never query ESO.
+6. **Publishing.** The page goes to `site_login:/so/home/msilvafe/public_html/lat_focal_plane_maps/`. I copy it myself.
+   **ASK** before saying it is ready.
 
 ## Definitions to keep (from the `lat_20261114` page)
 

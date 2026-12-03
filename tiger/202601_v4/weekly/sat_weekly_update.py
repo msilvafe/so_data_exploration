@@ -18,7 +18,7 @@
   report
       Refreshes preprocessing_attrition_<p>_260702.csv (all logs, including the weekly
       ones), rebuilds the long-term archive and renders the weekly / monthly HTML reports
-      (sat_quality_reports.py). Review and publishing are separate: publish_reports_nersc.sh.
+      (sat_quality_reports.py). Review and publishing are separate: publish_reports_site.sh.
 
 Weekly files: /scratch/gpfs/SIMONSOBS/sat-iso/v4/weekly/<YYYYMMDD>/ ; state per platform in
 /scratch/gpfs/SIMONSOBS/sat-iso/v4/weekly/state_<p>.json.
@@ -126,6 +126,7 @@ def build_list(p, now):
             # (h5py "Unable to synchronously open file", seen 2026-11-15 for 6 satp1 + 1 satp3 obs in a 10 s window)
             retryable = ('LoaderError' in r['reason'] or 'no metadata' in r['reason'].lower()
                          or 'Unable to synchronously open file' in r['reason'] or 'Unable to open file' in r['reason']
+                         or 'Could not find file' in r['reason']   # raw .g3 not yet transferred to tiger
                          or (r['obs_id'] in submitted and r['reason'] in DROPPED_WHOLE))
             by_obs.setdefault(r['obs_id'], []).append(retryable)
         retry = sorted(o for o, v in by_obs.items() if all(v) and o not in new
@@ -219,6 +220,8 @@ cd {TOP}
 srun --mpi=pmix_v3 --ntasks=1 --cpus-per-task=4 --exact python3 {HERE}/weekly_cmb.py --date {date} --platforms {' '.join(platforms)} > {wdir}/weekly_cmb.log 2>&1
 {build}
 wait
+# which detectors were loaded each day (init-archive dets axes): splits never-kept detectors in the focal-plane maps
+srun --mpi=pmix_v3 --ntasks=1 --cpus-per-task=32 --exact python3 {TOP}/fp_loaded_build.py --platforms {' '.join(platforms)} --nproc 32 > {wdir}/fp_loaded.log 2>&1
 srun --mpi=pmix_v3 --ntasks=1 --cpus-per-task=4 --exact python3 {os.path.abspath(__file__)} report --date {date} --platforms {' '.join(platforms)}
 """
 

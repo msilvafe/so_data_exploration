@@ -1,0 +1,15 @@
+platform,band,ufm,template,never_loaded,always_cut,kept_at_least_once,always_cut_median_load_days
+satp1,f090,ufm_mv18,860,162,189,509,404.0
+satp1,f090,ufm_mv19,860,164,43,653,436.0
+satp1,f090,ufm_mv22,860,63,217,580,388.0
+satp1,f090,ufm_mv48r1,860,101,73,686,401.0
+satp1,f090,ufm_mv50r2,860,59,53,748,282.0
+satp1,f090,ufm_mv51,860,206,22,632,436.0
+satp1,f090,ufm_mv52r1,860,162,60,638,430.0
+satp1,f150,ufm_mv18,796,79,34,683,290.0
+satp1,f150,ufm_mv19,796,108,44,644,435.0
+satp1,f150,ufm_mv22,860,45,81,734,281.0
+satp1,f150,ufm_mv48r1,860,241,61,558,398.0
+satp1,f150,ufm_mv50r2,860,74,48,738,150.0
+satp1,f150,ufm_mv51,860,155,29,676,339.0
+satp1,f150,ufm_mv52r1,860,276,26,558,374.0

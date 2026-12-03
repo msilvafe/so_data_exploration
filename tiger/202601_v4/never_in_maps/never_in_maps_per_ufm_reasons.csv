@@ -1,0 +1,43 @@
+platform,band,ufm,never_loaded,nl_no_det_match,always_cut,top_reasons
+satp1,f090,ufm_mv18,162,45,189,ptp_flags 100; fp_flags / detcal_nan_cuts 81; proc layer (azss / noise fit / inv_var) 4
+satp1,f090,ufm_mv19,164,10,43,fp_flags / detcal_nan_cuts 25; ptp_flags 18
+satp1,f090,ufm_mv22,63,12,217,fp_flags / detcal_nan_cuts 178; proc layer (azss / noise fit / inv_var) 17; ptp_flags 16
+satp1,f090,ufm_mv48r1,101,101,73,ptp_flags 54; noise / cut_bad_dist / relcal 14; fp_flags / detcal_nan_cuts 3
+satp1,f090,ufm_mv50r2,59,59,53,fp_flags / detcal_nan_cuts 21; ptp_flags 21; proc layer (azss / noise fit / inv_var) 7
+satp1,f090,ufm_mv51,206,206,22,fp_flags / detcal_nan_cuts 8; ptp_flags 6; noise / cut_bad_dist / relcal 5
+satp1,f090,ufm_mv52r1,162,162,60,noise / cut_bad_dist / relcal 26; ptp_flags 15; fp_flags / detcal_nan_cuts 8
+satp1,f150,ufm_mv18,79,23,34,fp_flags / detcal_nan_cuts 18; proc layer (azss / noise fit / inv_var) 8; ptp_flags 5
+satp1,f150,ufm_mv19,108,17,44,fp_flags / detcal_nan_cuts 20; ptp_flags 18; noise / cut_bad_dist / relcal 3
+satp1,f150,ufm_mv22,45,12,81,fp_flags / detcal_nan_cuts 44; proc layer (azss / noise fit / inv_var) 19; ptp_flags 14
+satp1,f150,ufm_mv48r1,241,241,61,ptp_flags 28; noise / cut_bad_dist / relcal 19; fp_flags / detcal_nan_cuts 8
+satp1,f150,ufm_mv50r2,74,73,48,fp_flags / detcal_nan_cuts 23; noise / cut_bad_dist / relcal 8; ptp_flags 8
+satp1,f150,ufm_mv51,155,155,29,fp_flags / detcal_nan_cuts 10; noise / cut_bad_dist / relcal 10; ptp_flags 5
+satp1,f150,ufm_mv52r1,276,276,26,ptp_flags 11; fp_flags / detcal_nan_cuts 9; noise / cut_bad_dist / relcal 3
+satp2,f220,ufm_uv37,112,75,13,noise / cut_bad_dist / relcal 6; fp_flags / detcal_nan_cuts 5; det_bias_flags 1
+satp2,f220,ufm_uv40,263,95,12,noise / cut_bad_dist / relcal 7; ptp_flags 4; fp_flags / detcal_nan_cuts 1
+satp2,f220,ufm_uv41,122,71,21,noise / cut_bad_dist / relcal 15; fp_flags / detcal_nan_cuts 2; det_bias_flags 2
+satp2,f220,ufm_uv45,104,61,13,noise / cut_bad_dist / relcal 8; fp_flags / detcal_nan_cuts 2; glitches 1
+satp2,f220,ufm_uv53,180,166,21,ptp_flags 9; noise / cut_bad_dist / relcal 7; fp_flags / detcal_nan_cuts 5
+satp2,f220,ufm_uv56,219,200,10,noise / cut_bad_dist / relcal 8; fp_flags / detcal_nan_cuts 2
+satp2,f220,ufm_uv8,151,101,7,noise / cut_bad_dist / relcal 4; ptp_flags 3
+satp2,f280,ufm_uv37,221,66,20,noise / cut_bad_dist / relcal 13; fp_flags / detcal_nan_cuts 5; det_bias_flags 2
+satp2,f280,ufm_uv40,285,226,9,noise / cut_bad_dist / relcal 5; fp_flags / detcal_nan_cuts 2; ptp_flags 2
+satp2,f280,ufm_uv41,66,26,24,noise / cut_bad_dist / relcal 14; ptp_flags 7; fp_flags / detcal_nan_cuts 3
+satp2,f280,ufm_uv45,247,204,24,ptp_flags 14; noise / cut_bad_dist / relcal 7; fp_flags / detcal_nan_cuts 2
+satp2,f280,ufm_uv53,194,170,16,noise / cut_bad_dist / relcal 9; fp_flags / detcal_nan_cuts 5; ptp_flags 1
+satp2,f280,ufm_uv56,134,117,23,noise / cut_bad_dist / relcal 8; ptp_flags 7; fp_flags / detcal_nan_cuts 6
+satp2,f280,ufm_uv8,179,122,19,ptp_flags 9; noise / cut_bad_dist / relcal 7; det_bias_flags 3
+satp3,f090,ufm_mv12,153,102,50,fp_flags / detcal_nan_cuts 35; proc layer (azss / noise fit / inv_var) 9; noise / cut_bad_dist / relcal 6
+satp3,f090,ufm_mv17,81,56,114,fp_flags / detcal_nan_cuts 41; ptp_flags 38; noise / cut_bad_dist / relcal 19
+satp3,f090,ufm_mv23,98,47,31,fp_flags / detcal_nan_cuts 20; proc layer (azss / noise fit / inv_var) 7; noise / cut_bad_dist / relcal 3
+satp3,f090,ufm_mv27,109,42,34,proc layer (azss / noise fit / inv_var) 17; fp_flags / detcal_nan_cuts 13; ptp_flags 2
+satp3,f090,ufm_mv33,143,59,93,proc layer (azss / noise fit / inv_var) 33; fp_flags / detcal_nan_cuts 29; noise / cut_bad_dist / relcal 24
+satp3,f090,ufm_mv35,143,91,31,fp_flags / detcal_nan_cuts 23; ptp_flags 4; proc layer (azss / noise fit / inv_var) 4
+satp3,f090,ufm_mv5,146,85,25,fp_flags / detcal_nan_cuts 25
+satp3,f150,ufm_mv12,196,102,44,fp_flags / detcal_nan_cuts 24; proc layer (azss / noise fit / inv_var) 12; noise / cut_bad_dist / relcal 8
+satp3,f150,ufm_mv17,57,46,63,noise / cut_bad_dist / relcal 23; proc layer (azss / noise fit / inv_var) 21; fp_flags / detcal_nan_cuts 11
+satp3,f150,ufm_mv23,122,80,39,fp_flags / detcal_nan_cuts 27; noise / cut_bad_dist / relcal 5; proc layer (azss / noise fit / inv_var) 4
+satp3,f150,ufm_mv27,98,18,65,ptp_flags 24; proc layer (azss / noise fit / inv_var) 20; fp_flags / detcal_nan_cuts 17
+satp3,f150,ufm_mv33,153,53,74,fp_flags / detcal_nan_cuts 25; proc layer (azss / noise fit / inv_var) 25; noise / cut_bad_dist / relcal 20
+satp3,f150,ufm_mv35,89,53,26,fp_flags / detcal_nan_cuts 20; ptp_flags 2; proc layer (azss / noise fit / inv_var) 2
+satp3,f150,ufm_mv5,104,65,21,fp_flags / detcal_nan_cuts 19; noise / cut_bad_dist / relcal 2
