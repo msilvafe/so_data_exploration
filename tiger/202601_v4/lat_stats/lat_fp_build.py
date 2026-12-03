@@ -170,17 +170,17 @@ def check_steps(n):
         f, o, w, b, ds = rows[k]
         with h5py.File(f, 'r') as h:
             g = h[ds]
-            alive = [(st, int(alive(g[st]).sum())) for st in CFG['steps'] if st in g and 'valid' in g[st]]
+            n_alive = [(st, int(alive(g[st]).sum())) for st in CFG['steps'] if st in g and 'valid' in g[st]]
             extra = sorted(st for st in g if isinstance(g[st], h5py.Group) and 'valid' in g[st] and st not in CFG['steps'])
             nload = len(dets_of(g))
         r = sc.execute('select * from obs where obs_id=? and wafer=? and band=?', (o, w, b)).fetchone()
         dd = dict(zip(cols, r)) if r else {}
         cv = [dd.get(c) for _, c in casc]
-        mono = all(alive[i][1] >= alive[i + 1][1] for i in range(len(alive) - 1))
+        mono = all(n_alive[i][1] >= n_alive[i + 1][1] for i in range(len(n_alive) - 1))
         final = cv[-1] if cv and cv[-1] is not None else None
-        ok = mono and (final is None or final == alive[-1][1])
+        ok = mono and (final is None or final == n_alive[-1][1])
         bad += not ok
-        print(f'{o} {w} {b}: loaded {nload}; ' + ' > '.join(f'{st} {a}' for st, a in alive)
+        print(f'{o} {w} {b}: loaded {nload}; ' + ' > '.join(f'{st} {a}' for st, a in n_alive)
               + f' | stats DB final {final}' + ('' if ok else '   <-- MISMATCH') + (f' | saved steps not in config: {extra}' if extra else ''))
         if cv:
             print('    stats cascade: ' + ', '.join(f'{c[len("det_"):-len("_ndets")]}={v}' for (_, c), v in zip(casc, cv) if v is not None))
